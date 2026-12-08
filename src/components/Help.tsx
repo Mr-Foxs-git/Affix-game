@@ -19,7 +19,7 @@ export function Help({ onClose }: { onClose: () => void }) {
   return (
     <Modal title="How to play" onClose={onClose}>
       <div className="flex flex-col gap-3.5 pt-2 text-[15px] text-soft">
-        <h2 className="font-display text-3xl font-bold text-ink">How to play</h2>
+        <h2 className="font-display text-3xl font-bold text-ink">How to play Affix</h2>
         <p>
           Build the hidden word from its <b className="text-prefix">prefix</b>, <b className="text-root">root</b> and <b className="text-suffix">suffix</b>. Look at the picture clue, pick a part
           for each slot from the tile bank, then press <b>Enter guess</b>. You have 6 tries.

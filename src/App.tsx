@@ -56,7 +56,7 @@ export default function App() {
   const inGame = view === 'daily' || view === 'practice'
   const word = view === 'practice' ? practiceWord : daily
   const round = view === 'practice' ? practiceRound : dailyRound
-  const title = view === 'practice' ? 'Word Parts practice' : `Word Parts #${dailyNo}`
+  const title = view === 'practice' ? 'Affix practice' : `Affix #${dailyNo}`
 
   const learn = useCallback(
     (w: Word) => {
@@ -100,7 +100,7 @@ export default function App() {
   const showLearn = useCallback(() => setOverlay('learn'), [])
 
   useEffect(() => {
-    document.title = inGame ? `${title} · Word Parts` : 'Word Parts'
+    document.title = inGame ? `${title} · your daily fix` : 'Affix · your daily fix'
   }, [inGame, title])
 
   const nav: [View | 'help', string][] = [
@@ -115,7 +115,8 @@ export default function App() {
     <div className="flex h-dvh flex-col">
       <header className="flex min-h-[52px] shrink-0 items-center justify-between gap-3 border-b border-line bg-white px-3 lg:h-[60px] lg:px-8">
         <div className="flex items-baseline gap-3.5">
-          <h1 className="font-display text-lg font-bold tracking-tight whitespace-nowrap sm:text-xl lg:text-2xl">Word Parts</h1>
+          <h1 className="font-display text-lg font-bold tracking-tight whitespace-nowrap sm:text-xl lg:text-2xl">Affix</h1>
+          <span className="hidden text-[13px] font-medium text-muted italic lg:inline">your daily fix</span>
           <span className="hidden text-[13px] text-muted sm:inline">
             {view === 'daily' ? `Daily #${dailyNo} · ${LEVEL_NAME[daily.difficulty]}` : view === 'practice' ? `Practice · ${LEVEL_NAME[practiceWord.difficulty]}` : ''}
           </span>

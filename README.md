@@ -1,4 +1,6 @@
-# Word Parts
+# Affix
+
+*Your daily fix.* (Working name in the plan: Word Parts. Domain: affix-game.com.)
 
 A free daily word puzzle for students aged 10 to 14. Instead of guessing letters, players rebuild a hidden word from its **prefix**, **root** and **suffix**, so every guess teaches what a word part means.
 

@@ -31,15 +31,26 @@ interface Props {
 
 const emptyGuess = (): Guess => [null, null, null]
 
+/** Tooltip for a part: its meaning and where it comes from */
+export const partTitle = (m: Morpheme) => `${m.form} means “${m.meaning}” · from ${m.origin}`
+
 export function Game({ word, round, label, onChange, onShowLearn }: Props) {
   const answer = useMemo(() => answerIds(word), [word])
   const active = answer.map((a) => a !== null)
-  const [current, setCurrent] = useState<Guess>(emptyGuess)
-  const firstOpen = (g: Guess) => {
-    const i = SLOT_TYPES.findIndex((_, idx) => active[idx] && g[idx] === null)
-    return i === -1 ? null : SLOT_TYPES[i]
+  // Parts already found (green) carry over to the next guess.
+  const carryGreens = (guesses: Guess[]): Guess => {
+    const last = guesses[guesses.length - 1]
+    if (!last) return emptyGuess()
+    const fb = scoreGuess(last, word)
+    return last.map((id, i) => (fb[i] === 'green' ? id : null)) as Guess
   }
-  const [tab, setTab] = useState<PartType>(() => firstOpen(emptyGuess()) ?? 'root')
+  const [current, setCurrent] = useState<Guess>(() => carryGreens(round.guesses))
+  const firstOpen = (g: Guess) => {
+    // Root first: it carries the core meaning, so it is the most useful place to start.
+    const i = [1, 0, 2].find((idx) => active[idx] && g[idx] === null)
+    return i === undefined ? null : SLOT_TYPES[i]
+  }
+  const [tab, setTab] = useState<PartType>(() => firstOpen(carryGreens(round.guesses)) ?? 'root')
   const [filter, setFilter] = useState('')
   const [message, setMessage] = useState<string | null>(null)
   const [shake, setShake] = useState(0)
@@ -124,8 +135,9 @@ export function Game({ word, round, label, onChange, onShowLearn }: Props) {
     const solved = isSolved(scoreGuess(current, word))
     const status = solved ? 'won' : guesses.length >= MAX_GUESSES ? 'lost' : 'playing'
     onChange({ ...round, guesses, status })
-    setCurrent(emptyGuess())
-    setTab(firstOpen(emptyGuess()) ?? 'root')
+    const carried = carryGreens(guesses)
+    setCurrent(carried)
+    setTab(firstOpen(carried) ?? 'root')
     if (status !== 'playing') setTimeout(onShowLearn, 900)
   }
 
@@ -196,35 +208,36 @@ export function Game({ word, round, label, onChange, onShowLearn }: Props) {
     <div className="mx-auto grid h-full min-h-0 w-full max-w-[1280px] grid-rows-[auto_minmax(0,1fr)] gap-3 px-3 pt-3 pb-3 lg:grid-cols-[minmax(0,540px)_minmax(0,1fr)] lg:grid-rows-1 lg:gap-8 lg:px-8 lg:py-7">
       {/* ---------- Board ---------- */}
       <section aria-label="Board" className="flex min-h-0 flex-col gap-2 lg:gap-3.5">
-        <div className="flex items-center gap-3 rounded-2xl border border-line bg-white p-2.5 lg:gap-4 lg:p-3.5">
+        <div className="flex flex-col items-center gap-1 rounded-2xl border border-line bg-white px-3 py-2 text-center lg:gap-2.5 lg:py-4">
+          <span className="text-[11px] font-semibold tracking-wider text-muted uppercase">
+            {label} · picture clue
+          </span>
           <div
             role="img"
             aria-label={`Picture clue: ${word.pictureLabel}`}
-            className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-chip text-[34px] leading-none lg:size-[72px] lg:text-[44px]"
+            className="flex size-16 items-center justify-center rounded-2xl bg-chip text-[42px] leading-none shadow-[inset_0_0_0_1px_#e3e3de] lg:size-[116px] lg:text-[78px]"
           >
             {word.picture}
           </div>
-          <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
-            <span className="text-[11px] font-semibold tracking-wider text-muted uppercase">
-              {label} · {answerParts(word).map((p, i) => (p ? SLOT_LABEL[SLOT_TYPES[i]].toLowerCase() : null)).filter(Boolean).join(' + ')}
-            </span>
-            {round.hints.length > 0 && (
-              <ul className="flex flex-col gap-0.5 text-[13px] font-medium text-soft lg:text-sm">
-                {round.hints.map((h) => (
-                  <li key={h.kind}>{h.text}</li>
-                ))}
-              </ul>
-            )}
-            {playing && usedKinds.size < HINTS.length && (
-              <button
-                onClick={() => setHintsOpen((o) => !o)}
-                aria-expanded={hintsOpen}
-                className="min-h-8 rounded-full border border-line-strong bg-white px-3 text-[13px] font-medium hover:bg-chip"
-              >
-                {hintsOpen ? 'Hide hints' : `Need a hint? (stars drop to ${metalFor(round.hints.length + 1)})`}
-              </button>
-            )}
-          </div>
+          <span className="text-[13px] font-medium text-soft">
+            Build the word: {answerParts(word).map((p, i) => (p ? SLOT_LABEL[SLOT_TYPES[i]].toLowerCase() : null)).filter(Boolean).join(' + ')}
+          </span>
+          {round.hints.length > 0 && (
+            <ul className="flex flex-col gap-0.5 text-[13px] font-semibold text-ink lg:text-sm">
+              {round.hints.map((h) => (
+                <li key={h.kind}>{h.text}</li>
+              ))}
+            </ul>
+          )}
+          {playing && usedKinds.size < HINTS.length && (
+            <button
+              onClick={() => setHintsOpen((o) => !o)}
+              aria-expanded={hintsOpen}
+              className="min-h-8 rounded-full border border-line-strong bg-white px-3 text-[13px] font-medium hover:bg-chip"
+            >
+              {hintsOpen ? 'Hide hints' : `Need a hint? (stars drop to ${metalFor(round.hints.length + 1)})`}
+            </button>
+          )}
         </div>
 
         {hintsOpen && playing && (
@@ -261,7 +274,7 @@ export function Game({ word, round, label, onChange, onShowLearn }: Props) {
             return (
               <div key={isCurrent ? `current-${shake}` : r} className={`grid grid-cols-3 gap-1.5 lg:gap-2 ${isCurrent && shake ? 'animate-shake' : ''}`}>
                 {SLOT_TYPES.map((t, i) => {
-                  const base = 'relative flex h-full min-h-10 max-h-[52px] lg:min-h-9 items-center justify-center rounded-[10px] box-border font-display text-lg font-bold lg:text-[22px]'
+                  const base = 'relative flex h-full min-h-9 max-h-[52px] items-center justify-center rounded-[10px] box-border font-display text-lg font-bold lg:text-[22px]'
                   if (!active[i]) {
                     return (
                       <div
@@ -280,7 +293,7 @@ export function Game({ word, round, label, onChange, onShowLearn }: Props) {
                     return (
                       <div
                         key={t}
-                        title={`${m.form} means “${m.meaning}”`}
+                        title={partTitle(m)}
                         className={`${base} ${st.cls} animate-flip`}
                         style={{ animationDelay: `${i * 90}ms` }}
                       >
@@ -297,13 +310,27 @@ export function Game({ word, round, label, onChange, onShowLearn }: Props) {
                         key={t}
                         onClick={() => removeAt(i)}
                         aria-label={`Remove ${morpheme(id).form}`}
-                        className={`${base} animate-pop border-2 border-ink bg-white hover:bg-chip`}
+                        title={partTitle(morpheme(id))}
+                        className={`${base} animate-pop border-2 ${tileStatus[id] === 'green' && answer[i] === id ? 'border-right bg-root-bg text-root' : 'border-ink bg-white'} hover:bg-chip`}
                       >
                         {morpheme(id).form}
                       </button>
                     )
                   }
                   const isCursor = isCurrent && tab === t
+                  if (isCurrent) {
+                    return (
+                      <button
+                        key={t}
+                        onClick={() => {
+                          setTab(t)
+                          setFilter('')
+                        }}
+                        aria-label={`Choose a ${t}`}
+                        className={`${base} bg-white hover:bg-chip ${isCursor ? 'border-2 border-dashed border-[#8a8f98]' : 'border-[1.5px] border-line'}`}
+                      />
+                    )
+                  }
                   return (
                     <div
                       key={t}
@@ -316,10 +343,16 @@ export function Game({ word, round, label, onChange, onShowLearn }: Props) {
           })}
         </div>
 
-        <div className="hidden justify-center gap-4 text-xs text-soft sm:flex">
-          <span><b className="text-right">✓</b> right part</span>
-          <span><b className="text-[#9a6b00]">≈</b> same meaning</span>
-          <span><b className="text-miss">×</b> not in word</span>
+        <div className="flex flex-wrap justify-center gap-x-3 gap-y-1 text-[11px] font-medium sm:text-xs text-soft lg:gap-4">
+          {(['green', 'yellow', 'grey'] as const).map((f) => (
+            <span key={f} className="flex items-center gap-1.5">
+              <span aria-hidden="true" className={`flex size-5 items-center justify-center rounded-md text-[11px] font-bold ${FEEDBACK_STYLE[f].cls}`}>
+                {FEEDBACK_STYLE[f].icon}
+              </span>
+              <span className="hidden sm:inline">{f === 'green' ? 'Green:' : f === 'yellow' ? 'Yellow:' : 'Grey:'}</span>
+              {f === 'green' ? 'right part' : f === 'yellow' ? 'same meaning' : 'not in word'}
+            </span>
+          ))}
         </div>
 
         {message && (
@@ -387,7 +420,7 @@ export function Game({ word, round, label, onChange, onShowLearn }: Props) {
                       key={m.id}
                       data-tile={m.form}
                       onClick={() => place(m)}
-                      title={`${m.form}: “${m.meaning}”`}
+                      title={partTitle(m)}
                       aria-label={`${m.form}${st ? `, ${FEEDBACK_STYLE[st].label}` : ''}`}
                       className={`min-h-11 rounded-[10px] border-[1.5px] font-display text-[17px] font-bold lg:min-h-[52px] lg:text-[19px] ${cls} ${inSlot ? 'ring-2 ring-ink ring-offset-1' : ''}`}
                     >

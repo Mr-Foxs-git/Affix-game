@@ -24,7 +24,7 @@ export function Help({ onClose }: { onClose: () => void }) {
           Build the hidden word from its <b className="text-prefix">prefix</b>, <b className="text-root">root</b> and <b className="text-suffix">suffix</b>. Look at the picture clue, pick a part
           for each slot from the tile bank, then press <b>Enter guess</b>. You have 6 tries.
         </p>
-        <p>Striped slots mean the word does not have that part.</p>
+        <p>Start with the root: it carries the word’s core meaning. Striped slots mean the word does not have that part. Parts you get right stay filled in for your next guess.</p>
         <p className="font-semibold text-ink">Example: the word is invisible (in- + vis + -ible)</p>
         <Example parts={[['un-', 'yellow'], ['vis', 'green'], ['-able', 'yellow']]} />
         <ul className="flex flex-col gap-1.5 text-sm">
